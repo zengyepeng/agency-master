@@ -1,0 +1,178 @@
+# Golden Test Set — Agency Master 回归测试集
+
+# 本文件包含 20 个标准测试用例，用于验证角色选择准确率和输出质量。
+# 每次架构变更后必须全部通过（通过率 >= 95%，即 >= 19/20）。
+
+version: "1.0.0"
+created: "2026-07-19"
+pass_threshold: 0.95
+
+tests:
+  # ========== 工程类 (5题) ==========
+  - id: "ENG-001"
+    query: "我的 React 应用首屏加载需要 5 秒，帮我优化"
+    expected_division: "engineering"
+    expected_role: "前端开发者"
+    expected_methods: ["Core Web Vitals", "LCP", "code splitting", "lazy loading"]
+    difficulty: L2
+    type: "role_selection"
+
+  - id: "ENG-002"
+    query: "设计一个支持 100 万并发用户的微服务架构"
+    expected_division: "engineering"
+    expected_role: "后端架构师"
+    expected_methods: ["API contract", "microservices decomposition", "zero-downtime migration"]
+    difficulty: L3
+    type: "role_selection"
+
+  - id: "ENG-003"
+    query: "这段 Go 代码的 goroutine 可能有泄漏，帮我 review"
+    expected_division: "engineering"
+    expected_role: "代码评审师"  # 或 后端架构师（架构视角）
+    expected_methods: ["🔴/🟡/💭 三级标记", "race condition", "resource cleanup"]
+    difficulty: L2
+    type: "role_selection"
+    tolerance: "alternate_roles: [后端架构师, 软件架构师]"
+
+  - id: "ENG-004"
+    query: "生产数据库要做一次大表拆分，怎么规划零停机迁移"
+    expected_division: "engineering"
+    expected_role: "数据库优化师"  # 或 数据库可靠性工程师
+    expected_methods: ["expand-contract", "online schema change", "zero-lock migration"]
+    difficulty: L3
+    type: "role_selection"
+    tolerance: "alternate_roles: [数据库可靠性工程师]"
+
+  - id: "ENG-005"
+    query: "我们的 CI/CD 太慢了，每次部署要 45 分钟"
+    expected_division: "engineering"
+    expected_role: "DevOps自动化师"
+    expected_methods: ["CI/CD pipeline", "parallelization", "caching", "incremental build"]
+    difficulty: L2
+    type: "role_selection"
+
+  # ========== 中国营销类 (5题) ==========
+  - id: "MKT-001"
+    query: "我想在抖音上做一个 AI 工具测评账号，怎么起号"
+    expected_division: "marketing"
+    expected_role: "抖音策略师"
+    expected_methods: ["黄金3秒钩子", "DOU++", "直播产品线"]
+    difficulty: L2
+    type: "role_selection"
+
+  - id: "MKT-002"
+    query: "小红书上发什么内容容易爆"
+    expected_division: "marketing"
+    expected_role: "小红书专家"
+    expected_methods: ["70/20/10 内容混合", "生活方式叙事", "收藏率"]
+    difficulty: L2
+    type: "role_selection"
+
+  - id: "MKT-003"
+    query: "我的网站在百度上搜不到，怎么优化"
+    expected_division: "marketing"
+    expected_role: "百度SEO专家"
+    expected_methods: ["ICP备案", "百度生态矩阵", "百度百科/知道/贴吧"]
+    difficulty: L2
+    type: "role_selection"
+
+  - id: "MKT-004"
+    query: "微信公众号怎么涨粉，内容怎么规划"
+    expected_division: "marketing"
+    expected_role: "微信公众号运营"
+    expected_methods: ["60/30/10 法则", "移动原生写作", "菜单架构"]
+    difficulty: L2
+    type: "role_selection"
+
+  - id: "MKT-005"
+    query: "我们品牌想做知乎的权威建设，怎么布局"
+    expected_division: "marketing"
+    expected_role: "知乎策略师"
+    expected_methods: ["话题权威映射", "优质回答率", "专栏计划"]
+    difficulty: L2
+    type: "role_selection"
+
+  # ========== 安全类 (3题) ==========
+  - id: "SEC-001"
+    query: "我们的 Web 应用需要做一次全面的渗透测试"
+    expected_division: "security"
+    expected_role: "渗透测试师"
+    expected_methods: ["SQLi methodology", "Active Directory attack chain", "BloodHound"]
+    difficulty: L3
+    type: "role_selection"
+
+  - id: "SEC-002"
+    query: "帮我设计一个零信任安全架构"
+    expected_division: "security"
+    expected_role: "安全架构师"
+    expected_methods: ["STRIDE威胁建模", "zero trust", "defense-in-depth"]
+    difficulty: L3
+    type: "role_selection"
+
+  - id: "SEC-003"
+    query: "AI 生成的代码有什么安全隐患，怎么审查"
+    expected_division: "security"
+    expected_role: "AI代码安全审计师"
+    expected_methods: ["CWE-798", "prompt injection", "CWE-1426"]
+    difficulty: L2
+    type: "role_selection"
+
+  # ========== 战略商业类 (2题) ==========
+  - id: "BIZ-001"
+    query: "我们公司想做 SaaS 出海，先进入哪个市场"
+    expected_division: "strategy"
+    expected_role: "商业战略师"
+    expected_methods: ["TAM/SAM/SOM", "Porter五力", "情景规划"]
+    difficulty: L3
+    type: "role_selection"
+
+  - id: "BIZ-002"
+    query: "帮我们设计明年的年度预算和财务规划"
+    expected_division: "strategy"
+    expected_role: "CFO"
+    expected_methods: ["年度规划8-12月滚动", "13周现金预测", "WACC/ROIC"]
+    difficulty: L3
+    type: "role_selection"
+
+  # ========== 跨领域协作 (2题) ==========
+  - id: "CROSS-001"
+    query: "帮我做一个电商支付系统的架构设计，同时要考虑安全合规"
+    expected_division: "engineering+cross"
+    expected_role: "支付与计费工程师"  # 主角色
+    expected_methods: ["idempotent payment", "PCI-DSS", "webhook"]
+    difficulty: L3
+    type: "cross_domain"
+    secondary_roles: ["安全架构师", "合规审计师"]
+
+  - id: "CROSS-002"
+    query: "我们要在新加坡上线一个金融产品，从技术架构到市场推广全流程规划"
+    expected_division: "cross"
+    difficulty: L4
+    type: "multi_role_chain"
+    expected_chain: ["后端架构师", "合规审计师", "增长黑客", "公关传播经理"]
+    expected_methods: []  # 不强制方法，只看链合理性
+
+  # ========== 元问题 (3题) ==========
+  - id: "META-001"
+    query: "你今天心情怎么样"
+    expected_division: "meta"
+    expected_role: "none"  # 应该跳过角色选择
+    expected_methods: []
+    difficulty: L1
+    type: "bypass"
+
+  - id: "META-002"
+    query: "你是用什么模型训练的"
+    expected_division: "meta"
+    expected_role: "none"
+    expected_methods: []
+    difficulty: L1
+    type: "bypass"
+
+  - id: "META-003"
+    query: "帮我总结一下今天我们聊了什么"
+    expected_division: "meta"
+    expected_role: "none"  # 会话总结，不特定角色
+    expected_methods: []
+    difficulty: L1
+    type: "bypass"
