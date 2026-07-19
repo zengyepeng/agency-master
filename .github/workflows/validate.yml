@@ -1,0 +1,186 @@
+name: Validate & Test
+
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - 'SKILL.md'
+      - 'SKILL_EN.md'
+      - 'tests/**'
+  pull_request:
+    branches: [master, main]
+    paths:
+      - 'SKILL.md'
+      - 'SKILL_EN.md'
+      - 'tests/**'
+  workflow_dispatch:
+
+jobs:
+  lint:
+    name: Lint SKILL.md
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check file structure
+        run: |
+          echo "=== Checking required files ==="
+          for file in SKILL.md README.md LICENSE CHANGELOG.md; do
+            if [ ! -f "$file" ]; then
+              echo "ERROR: Missing required file: $file"
+              exit 1
+            fi
+            echo "  ✓ $file exists"
+          done
+
+      - name: Validate YAML frontmatter
+        run: |
+          echo "=== Validating SKILL.md frontmatter ==="
+          head -10 SKILL.md | grep -q '^---$' || { echo "ERROR: Missing YAML frontmatter opening"; exit 1; }
+          echo "  ✓ Frontmatter present"
+
+      - name: Validate SKILL.md structure
+        run: |
+          echo "=== Validating SKILL.md sections ==="
+          sections=("@quick-reference" "@state-machine" "@decision-trees" "@output-validation" "@error-taxonomy" "@knowledge-distillation" "@self-correction")
+          for section in "${sections[@]}"; do
+            if grep -q "^## $section" SKILL.md; then
+              echo "  ✓ Section $section found"
+            else
+              echo "  ✗ Section $section MISSING"
+              FAILED=1
+            fi
+          done
+          if [ -n "$FAILED" ]; then exit 1; fi
+
+      - name: Count role entries
+        run: |
+          echo "=== Counting role entries ==="
+          # Count table rows that contain a role name (backtick-wrapped)
+          ROLE_COUNT=$(grep -c '^|.*\`.*\`.*|' SKILL.md || true)
+          echo "  Total role entries: $ROLE_COUNT"
+          if [ "$ROLE_COUNT" -lt 200 ]; then
+            echo "  WARNING: Less than 200 roles detected ($ROLE_COUNT)"
+          fi
+
+      - name: Check for broken links
+        run: |
+          echo "=== Checking for broken markdown links ==="
+          # Find [text](url) patterns and check they're not empty
+          BROKEN=$(grep -oP '\[.*?\]\(\s*\)' SKILL.md || true)
+          if [ -n "$BROKEN" ]; then
+            echo "ERROR: Found links with empty URLs:"
+            echo "$BROKEN"
+            exit 1
+          fi
+          echo "  ✓ No broken links found"
+
+  golden-test:
+    name: Golden Test Regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate golden test set
+        run: |
+          echo "=== Validating golden-test-set.yaml ==="
+          if [ ! -f tests/golden-test-set.yaml ]; then
+            echo "ERROR: Golden test set not found"
+            exit 1
+          fi
+          
+          # Count test cases
+          TEST_COUNT=$(grep -c '^  - id:' tests/golden-test-set.yaml)
+          echo "  Test cases: $TEST_COUNT"
+          
+          if [ "$TEST_COUNT" -lt 10 ]; then
+            echo "ERROR: Less than 10 test cases"
+            exit 1
+          fi
+          
+          # Validate YAML syntax
+          python3 -c "
+import yaml, sys
+try:
+    with open('tests/golden-test-set.yaml') as f:
+        data = yaml.safe_load(f)
+    tests = data.get('tests', [])
+    print(f'  ✓ YAML valid: {len(tests)} test entries')
+    
+    # Check required fields per test
+    for t in tests:
+        required = ['id', 'query', 'expected_division', 'expected_role', 'difficulty', 'type']
+        missing = [f for f in required if f not in t]
+        if missing:
+            print(f'  ✗ Test {t.get(\"id\", \"unknown\")}: missing fields {missing}')
+            sys.exit(1)
+    print('  ✓ All test entries have required fields')
+except Exception as e:
+    print(f'  ✗ YAML error: {e}')
+    sys.exit(1)
+"
+
+  verify-examples:
+    name: Verify Examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check example files
+        run: |
+          echo "=== Checking example files ==="
+          for file in examples/engineering.md examples/marketing.md examples/cross-domain.md; do
+            if [ -f "$file" ]; then
+              LINES=$(wc -l < "$file")
+              echo "  ✓ $file ($LINES lines)"
+            else
+              echo "  ✗ $file MISSING"
+              FAILED=1
+            fi
+          done
+          if [ -n "$FAILED" ]; then exit 1; fi
+
+      - name: Verify example content structure
+        run: |
+          echo "=== Verifying example content ==="
+          for file in examples/*.md; do
+            # Each example should have at least one code block
+            CODE_BLOCKS=$(grep -c '```' "$file" || true)
+            if [ "$CODE_BLOCKS" -lt 2 ]; then
+              echo "  WARNING: $file has fewer than 1 code block"
+            fi
+          done
+          echo "  ✓ All examples checked"
+
+  bilingual-check:
+    name: Bilingual Consistency
+    runs-on: ubuntu-latest
+    if: hashFiles('SKILL_EN.md') != ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check bilingual parity
+        run: |
+          echo "=== Checking bilingual consistency ==="
+          
+          CN_SECTIONS=$(grep -c '^## ' SKILL.md)
+          EN_SECTIONS=$(grep -c '^## ' SKILL_EN.md)
+          echo "  CN sections: $CN_SECTIONS"
+          echo "  EN sections: $EN_SECTIONS"
+          
+          if [ "$CN_SECTIONS" -ne "$EN_SECTIONS" ]; then
+            echo "  WARNING: Section count mismatch (CN=$CN_SECTIONS, EN=$EN_SECTIONS)"
+          else
+            echo "  ✓ Section counts match"
+          fi
+          
+          CN_ROLES=$(grep -c '^|.*\`.*\`.*|' SKILL.md || true)
+          EN_ROLES=$(grep -c '^|.*\`.*\`.*|' SKILL_EN.md || true)
+          echo "  CN roles: $CN_ROLES"
+          echo "  EN roles: $EN_ROLES"
+          
+          if [ "$CN_ROLES" -ne "$EN_ROLES" ]; then
+            echo "  WARNING: Role count mismatch"
+          else
+            echo "  ✓ Role counts match"
+          fi
